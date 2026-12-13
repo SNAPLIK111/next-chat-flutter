@@ -17,6 +17,22 @@ jobs:
       - run: |
           sed -i '/<application/i\    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />' android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
+      - name: Fix WebRTC Android compile SDK
+        run: |
+          python3 - <<'PYCODE'
+          import json, pathlib, re, urllib.parse
+          config = pathlib.Path('.dart_tool/package_config.json').resolve()
+          package = next(p for p in json.loads(config.read_text())['packages'] if p['name'] == 'flutter_webrtc')
+          uri = urllib.parse.urljoin(config.as_uri(), package['rootUri'])
+          gradle = pathlib.Path(urllib.parse.unquote(urllib.parse.urlparse(uri).path)) / 'android/build.gradle'
+          text = gradle.read_text()
+          text, count = re.subn(r'(?m)^(\s*compileSdk(?:Version)?\s*(?:=\s*)?)31\b', r'\g<1>34', text)
+          if not count:
+              raise SystemExit('Expected WebRTC compileSdk 31 not found: ' + str(gradle))
+          gradle.write_text(text)
+          print('Updated', gradle)
+          PYCODE
+      - run: sdkmanager 'platforms;android-34'
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
