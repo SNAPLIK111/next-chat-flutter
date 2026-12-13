@@ -1,22 +1,39 @@
+
 name: iOS unsigned
+
 on: workflow_dispatch
+
 jobs:
   build:
     runs-on: macos-latest
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - run: flutter create --platforms=ios --org com.nextchat --project-name next_chat .
-      - run: |
-          /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string Microphone for voice calls" ios/Runner/Info.plist
-      - run: flutter pub get
-      - run: flutter build ios --release --no-codesign
-      - run: |
+
+      - name: Prepare iOS
+        run: flutter create --platforms=ios --org com.nextchat --project-name next_chat .
+
+      - name: Microphone permission
+        run: |
+          /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string Microphone for voice calls" ios/Runner/Info.plist || /usr/libexec/PlistBuddy -c "Set :NSMicrophoneUsageDescription Microphone for voice calls" ios/Runner/Info.plist
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build iOS without signing
+        run: |
+          flutter build ios --release --no-codesign --verbose
+
+      - name: Create IPA
+        run: |
           mkdir -p Payload
           cp -R build/ios/iphoneos/Runner.app Payload/
           zip -qr NEXT-CHAT-unsigned.ipa Payload
+
       - uses: actions/upload-artifact@v4
         with:
           name: NEXT-CHAT-iOS-unsigned
