@@ -9,6 +9,8 @@ jobs:
         with:
           channel: stable
       - run: flutter create --platforms=ios --org com.nextchat --project-name next_chat .
+      - run: |
+          /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string Microphone for voice calls" ios/Runner/Info.plist
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign
       - run: |
